@@ -116,6 +116,10 @@ cemml_raw <- cemml_raw %>% select(Species.Common.Name,Species.Latin.Name,Species
     # 
     # rangefile <- as.list(realmatch) #the list of species that eBird has that we need!
     # tester <- rangefile #create a copy, in case
+  
+    ##VIEW THE DIFFERENCES BETWEEN THE SCIENTIFIC-NAME-BASED MATCHES AND THE COMMON-NAME-BASED MATCHES
+    # missing_from_sci_matches2 <- setdiff(realmatch_com, realmatch)
+    # missing_from_sci_matches2 #print the names of species that exist in eBird, but are currently not being matched with our CEMML list
 
 #Append geospatial file to species in nested list ----
 
