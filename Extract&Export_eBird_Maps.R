@@ -1,8 +1,6 @@
 #CREATING NESTED LIST OF MATCHED SPECIES FROM EBIRD DATA
 
 #SETUP----
-##set working directory to pull the files----
-setwd("C:/Users/melinata/Documents/RangeMapsWork/eBird-RangeMaps/eBird-Species-RangeMaps")
 ##install packages----
 # Package names
 packages <- c("readxl","tidyverse","tidyr","dplyr","stringr","sf","terra","tmap", "leaflet", "ebirdst")
@@ -55,21 +53,69 @@ cemml_raw <- cemml_raw %>% select(Species.Common.Name,Species.Latin.Name,Species
 
 ##CEMML & eBird Match ----
 
+### Matching scientific names -----
   #run match
-  match_cemml_ebird <- match(cemml_raw$Species.Latin.Name, species_names$scientific_name)
+  match_cemml_ebird_sci <- match(cemml_raw$Species.Latin.Name, species_names$scientific_name)
   
   #create list of matched names
-  realmatch <- character(length(match_cemml_ebird))
+  realmatch_sci <- character(length(match_cemml_ebird_sci))
   
-  for(i in 1:length(match_cemml_ebird)){
-    val <- match_cemml_ebird[i]
-    realmatch[i] <- species_names$scientific_name[val]
+  for(i in 1:length(match_cemml_ebird_sci)){
+    val <- match_cemml_ebird_sci[i]
+    realmatch_sci[i] <- species_names$common_name[val]
   }
   
-  realmatch <- realmatch[!is.na(realmatch)]
+  realmatch_sci <- realmatch_sci[!is.na(realmatch_sci)]
   
-  rangefile <- as.list(realmatch) #the list of species that eBird has that we need!
-  tester <- rangefile #create a copy, in case
+#### Matching common names -----
+  #run match
+  match_cemml_ebird_com <- match(cemml_raw$Species.Common.Name, species_names$common_name)
+  
+  #create list of matched names
+  realmatch_com <- character(length(match_cemml_ebird_com))
+  
+  for(i in 1:length(match_cemml_ebird_com)){
+    val_com <- match_cemml_ebird_com[i]
+    realmatch_com[i] <- species_names$common_name[val_com]
+  }
+  
+  realmatch_com <- realmatch_com[!is.na(realmatch_com)]
+  
+#### Check for differences in the matched lists ----
+  if(!(length(realmatch_sci) == length(realmatch_com))){
+    print("There is a difference in the matches detected in these datasets")
+  }else if(length(realmatch_sci) > length(realmatch_com)){
+    print("There are more matches detected using scientific names than were detected using common names") 
+  }else if(length(realmatch_sci) < length(realmatch_com)){
+    print("There are more matches detected using common names than were detected using scientific names")
+  }
+  
+  #VIEW THE DIFFERENCES BETWEEN THE SCIENTIFIC-NAME-BASED MATCHES AND THE COMMON-NAME-BASED MATCHES
+  missing_from_sci_matches <- setdiff(realmatch_com, realmatch_sci)
+  missing_from_sci_matches #print the names of species that exist in eBird, but are currently not being matched with our CEMML list
+  
+#### Correct species scientific name (LOCALLY) to create most matches possible ----
+  #here is example code to run to correct the name of a species within the cemml_raw object
+    #identify the row number of this species and insert it in the brackets
+  
+    # cemml_raw$Species.Scientific.Name[row number] <- "[New species name]"
+  
+  ### RE-Matching scientific names -----
+    # #run match
+    # match_cemml_ebird <- match(cemml_raw$Species.Latin.Name, species_names$scientific_name)
+    # 
+    # #create list of matched names
+    # realmatch <- character(length(match_cemml_ebird))
+    # 
+    # for(i in 1:length(match_cemml_ebird)){
+    #   val <- match_cemml_ebird[i]
+    #   realmatch[i] <- species_names$scientific_name[val]
+    # }
+    # 
+    # realmatch <- realmatch[!is.na(realmatch)]
+    # 
+    # rangefile <- as.list(realmatch) #the list of species that eBird has that we need!
+    # tester <- rangefile #create a copy, in case
 
 #Append geospatial file to species in nested list ----
 
