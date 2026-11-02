@@ -126,7 +126,7 @@ cemml_raw <- cemml_raw %>% select(Species.Common.Name,Species.Latin.Name,Species
 for(i in 1:length(rangefile)){
   species <- realmatch[i]
   
-  ebirdst_download_status(species,
+  ebirdst::ebirdst_download_status(species,
                           path = ebirdst_data_dir(),
                           download_ranges = TRUE,
                           pattern = "_27km_",
