@@ -20,13 +20,13 @@ sf_use_s2(FALSE)
 # MATCH TEST OF SPECIES ----
 
 #setup eBird connection
-if (!requireNamespace("remotes", quietly = TRUE)) {
-  install.packages("remotes")
-}
-remotes::install_github("ebird/ebirdst")
+  # if (!requireNamespace("remotes", quietly = TRUE)) {
+  #   install.packages("remotes")
+  # }
+  # remotes::install_github("ebird/ebirdst")
 
 # ! set access key for data download - ONLY IF YOU HAVE NEVER BEFORE
-  #    set_ebirdst_access_key("k26qd60hsqu7")
+  #    set_ebirdst_access_key("07ed6cdc-cdad-4e71-8f8f-e760d45dd193")
 
 #use load_ranges() to get species ranges
 species_names <- ebirdst_runs #ebirdst_runs has all the available species in it
@@ -44,8 +44,6 @@ cemml_raw <- cemml_raw %>% rename(
 
 # remove the columns that are tallying each base up
 cemml_raw <- cemml_raw %>% select(Species.Common.Name,Species.Latin.Name,Species.ID)
-
-
 
 #MATCH TEST ----
 #Matches the full name to the full name 
@@ -101,30 +99,39 @@ cemml_raw <- cemml_raw %>% select(Species.Common.Name,Species.Latin.Name,Species
     # cemml_raw$Species.Scientific.Name[row number] <- "[New species name]"
   
   ### RE-Matching scientific names -----
-    # #run match
-    # match_cemml_ebird <- match(cemml_raw$Species.Latin.Name, species_names$scientific_name)
-    # 
-    # #create list of matched names
-    # realmatch <- character(length(match_cemml_ebird))
-    # 
-    # for(i in 1:length(match_cemml_ebird)){
-    #   val <- match_cemml_ebird[i]
-    #   realmatch[i] <- species_names$scientific_name[val]
-    # }
-    # 
-    # realmatch <- realmatch[!is.na(realmatch)]
-    # 
-    # rangefile <- as.list(realmatch) #the list of species that eBird has that we need!
-    # tester <- rangefile #create a copy, in case
-  
+    #run match
+    match_cemml_ebird <- match(cemml_raw$Species.Latin.Name, species_names$scientific_name)
+
+    #create list of matched names
+    realmatch <- character(length(match_cemml_ebird))
+
+    for(i in 1:length(match_cemml_ebird)){
+      val <- match_cemml_ebird[i]
+      realmatch[i] <- species_names$scientific_name[val]
+    }
+
+    realmatch <- realmatch[!is.na(realmatch)]
+    
+    #PULL INDIVIDUAL SPECIES Data ----
+    ## identify species we don't already have maps for ----
+    completed_range_maps <- read_xlsx("N:/RStor/CEMML/ClimateChange/0_Natural Resources Teams/Wildlife/_TEVAs/_RangeMaps/T&E Range Map Data.xlsx")
+    completed_range_maps <- completed_range_maps %>% select(c('Species Common Name', 'Species Latin Name', 'Species ID'))
+    
+    #create list of matched names based on full scientific name
+    #THIS LOGIC MAY NEED IMPROVEMENT
+    needed_range_maps <- realmatch[!realmatch %in% completed_range_maps$`Species Latin Name`]
+
+    rangefile <- as.list(needed_range_maps) #the list of species that eBird has that we need!
+    tester <- rangefile #create a copy, in case
+
     ##VIEW THE DIFFERENCES BETWEEN THE SCIENTIFIC-NAME-BASED MATCHES AND THE COMMON-NAME-BASED MATCHES
-    # missing_from_sci_matches2 <- setdiff(realmatch_com, realmatch)
-    # missing_from_sci_matches2 #print the names of species that exist in eBird, but are currently not being matched with our CEMML list
+    #missing_from_sci_matches2 <- setdiff(needed_range_maps_com, needed_range_maps)
+    #missing_from_sci_matches2 #print the names of species that exist in eBird, but are currently not being matched with our CEMML list
 
 #Append geospatial file to species in nested list ----
 
 for(i in 1:length(rangefile)){
-  species <- realmatch[i]
+  species <- needed_range_maps[i]
   
   ebirdst::ebirdst_download_status(species,
                           path = ebirdst_data_dir(),
@@ -152,7 +159,7 @@ for(i in 1:length(rangefile)){
   
   #message showing all species that were added after this was run
   if(i == length(rangefile)){
-    print(paste("the following species' geometries were added: ", realmatch))
+    print(paste("the following species' geometries were added: ", needed_range_maps))
   }
   
 }
@@ -246,6 +253,9 @@ for(i in 1:length(testlist)){
 
 #EXPORT ALL FILES IN LIST THAT HAVE NOT BEEN DONE ALREADY
 #list <- c()
+  #create empty df for tracking species that we add to our database
+  extracted_list <- c()
+  
   for(i in 1:length(testlist)){
   
   #pull list item out so that it can be saved individually
@@ -288,37 +298,45 @@ for(i in 1:length(testlist)){
   #export shapefile to file path
   st_write(species_object, shapefile_location, append=FALSE)
   
+  #adding this species to the list that we will save locally
+  extracted_list[length(extracted_list)+1] <- c(species_object$comm_name)
+  extracted_list[length(extracted_list)+1] <- c(species_object$sci_name)
   
   }
 
 #SAVE PROGRESS OF SPECIES----
-  #create list of MATCHED
-  eBirdmatches <- cemml_raw %>% 
-    filter(Species.Latin.Name %in% tester)
+  if(is.null(extracted_list)){
+    print("NOTHING WAS PRODUCED FROM THIS RUN. NO EXTRACTED LIST WILL BE SAVED AT THIS TIME")
+  }else{
+    #create list of MATCHED
+    eBird_extracted_matches <- as.data.frame(matrix(extracted_list, ncol = 2, byrow = TRUE))
+    colnames(eBird_extracted_matches) <- c("Latin.Name", "Common.Name")
+    
+    ##write to Output folder ----
+    current_date <- format(Sys.Date(), "%Y%m%d")  # e.g., "20250924"
+    
+    write.csv(eBird_matches, paste0(getwd(), "/extracted_eBird_matches", current_date, ".csv"))
+  }
   
-  list_location <- paste0(getwd(), "/MATCHED_list.csv")
-  
-  write.csv(eBirdmatches, list_location)
-
   
 #Visualize range maps (not necessary)----
 
-  #before geometry is merged
-  ceruleanwarbler <- as.data.frame(rangefile[38]) %>% 
-    sf::st_as_sf()
-  #after geometry is merged (this is to check that there are no issues around the poles)
-  ceruleanwarbler <- as.data.frame(testlist[38]) %>% 
-    sf::st_as_sf()
-  
-  
-  tmap_mode("view")
-  tm_shape(World, bbox = st_bbox(ceruleanwarbler)) +
-    tm_polygons(fill = "gray90", col = "white") +  # background map
-    
-    tm_shape(ceruleanwarbler) +
-    tm_borders(col = "blue", lwd = 2) +
-    tm_fill(col = "blue", alpha = 0.3) 
-  
-  species_rows$geometry <- st_simplify(species_rows$geometry, dTolerance = 0.01)
+  # #before geometry is merged
+  # ceruleanwarbler <- as.data.frame(rangefile[38]) %>% 
+  #   sf::st_as_sf()
+  # #after geometry is merged (this is to check that there are no issues around the poles)
+  # ceruleanwarbler <- as.data.frame(testlist[38]) %>% 
+  #   sf::st_as_sf()
+  # 
+  # 
+  # tmap_mode("view")
+  # tm_shape(World, bbox = st_bbox(ceruleanwarbler)) +
+  #   tm_polygons(fill = "gray90", col = "white") +  # background map
+  #   
+  #   tm_shape(ceruleanwarbler) +
+  #   tm_borders(col = "blue", lwd = 2) +
+  #   tm_fill(col = "blue", alpha = 0.3) 
+  # 
+  # species_rows$geometry <- st_simplify(species_rows$geometry, dTolerance = 0.01)
 
   
