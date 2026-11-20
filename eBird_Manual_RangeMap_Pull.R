@@ -2,13 +2,13 @@
 species_names <- ebirdst_runs #ebirdst_runs has all the available species in it
 
 #example of downloading & mapping species ----
-ebirdst_download_status("Black Rail",
+ebirdst_download_status("Bristle-thighed Curlew",
                         path = ebirdst_data_dir(),
                         download_ranges = TRUE,
                         pattern = "_27km_")
 
-blackrail <- load_ranges(
-  "blkrai",
+curlew <- load_ranges(
+  "brtcur",
   resolution = "27km",
   smoothed = TRUE,
   path = ebirdst_data_dir()
