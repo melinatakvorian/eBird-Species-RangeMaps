@@ -96,7 +96,7 @@ cemml_raw <- cemml_raw %>% select(Species.Common.Name,Species.Latin.Name,Species
   #here is example code to run to correct the name of a species within the cemml_raw object
     #identify the row number of this species and insert it in the brackets
   
-    # cemml_raw$Species.Scientific.Name[row number] <- "[New species name]"
+    # cemml_raw$Species.Scientific.Name[row number] <- "[New species name]" 
   
   ### RE-Matching scientific names -----
     #run match
