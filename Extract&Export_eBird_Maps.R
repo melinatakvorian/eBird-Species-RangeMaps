@@ -82,7 +82,9 @@ cemml_raw <- cemml_raw %>% select(Species.Common.Name,Species.Latin.Name,Species
 #### Check for differences in the matched lists ----
   if(!(length(realmatch_sci) == length(realmatch_com))){
     print("There is a difference in the matches detected in these datasets")
-  }else if(length(realmatch_sci) > length(realmatch_com)){
+  }
+  
+  if(length(realmatch_sci) > length(realmatch_com)){
     print("There are more matches detected using scientific names than were detected using common names") 
   }else if(length(realmatch_sci) < length(realmatch_com)){
     print("There are more matches detected using common names than were detected using scientific names")
